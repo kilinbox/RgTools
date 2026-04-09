@@ -12,10 +12,21 @@
 #include "avisynth.h"
 #pragma warning(default: 4512 4244 4100)
 #include "avs/config.h"
+#if defined(__aarch64__) || defined(__arm__)
+// ARM64/ARM: use sse2neon to translate SSE intrinsics to NEON
+#include "sse2neon.h"
+// ARM64ではx86のターゲット属性(__target__("sse3")等)は無効なため、
+// __attribute__((__target__("sse3")))等のアノテーションをno-opにする
+#ifdef __target__
+#undef __target__
+#endif
+#define __target__(x)
+#else
 #include <emmintrin.h> // SSE2
 #include <pmmintrin.h> // SSE3
 #include <tmmintrin.h> // SSSE3
 #include <smmintrin.h> // SSE4
+#endif
 
 typedef uint8_t Byte;
 

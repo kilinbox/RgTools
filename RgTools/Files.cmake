@@ -1,11 +1,16 @@
 FILE(GLOB RgTools_Sources RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
   "*.c"
-  "*.cpp"
   "*.h"
-
   "include/*.h"
   "include/avs/*.h"
 )
+
+FILE(GLOB RgTools_CppSources RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "*.cpp")
+if(NOT ENABLE_INTEL_SIMD)
+  # ARM64など非Intel環境ではAVX2実装ファイルを除外
+  list(FILTER RgTools_CppSources EXCLUDE REGEX ".*_avx2\\.cpp$")
+endif()
+list(APPEND RgTools_Sources ${RgTools_CppSources})
 
 IF( MSVC OR MINGW )
     # Export definitions in general are not needed on x64 and only cause warnings,

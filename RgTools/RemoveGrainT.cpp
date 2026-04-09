@@ -3,13 +3,16 @@
 // An Avisynth plugin for removing grain from progressive video
 //
 // 2007 By Rainer Wittmann <gorw@gmx.de>
-// 2019 Rewrite and additional work by Ferenc Pint�r
+// 2019 Rewrite and additional work by Ferenc Pint�r
 
 #include "RemoveGrainT.h"
 #include "common.h"
 #include <cassert>
+#if !defined(__aarch64__) && !defined(__arm__)
+// ARM64では common.h 経由で sse2neon.h がインクルードされる
 #include "emmintrin.h"
 #include "immintrin.h"
+#endif
 
 // called from GetFrame
 typedef void (PlaneProcessor_t)(BYTE* dp8, int dpitch, const BYTE* sp1_8, int spitch1, const BYTE* sp2_8, int spitch2, const BYTE* pp8, int ppitch, const BYTE* np8, int npitch, int width, int height);

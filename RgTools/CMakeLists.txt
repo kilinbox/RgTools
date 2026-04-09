@@ -25,7 +25,10 @@ if (MINGW)
 endif()
 
 #require sse2, some other plugins may need to set sse4.1 for quick msvc->gcc porting
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DINTEL_INTRINSICS -msse2")
+# ARM64/non-x86 では -msse2 は使えないため ENABLE_INTEL_SIMD フラグで制御
+if(ENABLE_INTEL_SIMD)
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DINTEL_INTRINSICS -msse2")
+endif()
 
 # Automatically group source files according to directory structure
 foreach(FILE ${RgTools_Sources}) 

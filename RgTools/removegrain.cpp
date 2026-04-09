@@ -814,6 +814,8 @@ static PlaneProcessor* c_functions_32_chroma[] = {
 };
 
 
+#if !defined(__aarch64__) && !defined(__arm__)
+// ARM64ではAVX2実装ファイルをビルドしないためextern宣言も不要
 extern PlaneProcessor* avx2_functions[];
 extern PlaneProcessor* avx2_functions_16_10[];
 extern PlaneProcessor* avx2_functions_16_12[];
@@ -821,6 +823,7 @@ extern PlaneProcessor* avx2_functions_16_14[];
 extern PlaneProcessor* avx2_functions_16_16[];
 extern PlaneProcessor* avx2_functions_32_luma[];
 extern PlaneProcessor* avx2_functions_32_chroma[];
+#endif
 
 RemoveGrain::RemoveGrain(PClip child, int mode, int modeU, int modeV, bool skip_cs_check, int opt, IScriptEnvironment* env)
     : GenericVideoFilter(child), mode_(mode), modeU_(modeU), modeV_(modeV), functions(nullptr), functions_chroma(nullptr) {
@@ -861,28 +864,38 @@ RemoveGrain::RemoveGrain(PClip child, int mode, int modeU, int modeV, bool skip_
     // 2: sse2
     // 3: sse4.1
     // 4: avx2
+#if defined(__aarch64__) || defined(__arm__)
+    const bool use_avx2 = false; // ARM64ではAVX2非対応
+#else
     const bool use_avx2 = (opt == 0 || opt >= 4) && !!(env->GetCPUFlags() & CPUF_AVX2);
+#endif
     const bool use_sse41 = (opt == 0 || opt >= 3) && !!(env->GetCPUFlags() & CPUF_SSE4_1);
     const bool use_sse2 = (opt == 0 || opt >= 2) && !!(env->GetCPUFlags() & CPUF_SSE2);
 
     if (pixelsize == 1) {
+#if !defined(__aarch64__) && !defined(__arm__)
       if (use_avx2)
         functions = avx2_functions;
-      else if (use_sse41)
+      else
+#endif
+      if (use_sse41)
         functions = sse4_functions;
       else if (use_sse2)
         functions = sse2_functions;
       else
         functions = c_functions;
 
+#if !defined(__aarch64__) && !defined(__arm__)
       if (worst_case_width < 32 + 1 && use_avx2) { //not enough for YMM, try SSE4
         functions = sse4_functions;
       }
+#endif
       if (worst_case_width < 16+1) { //not enough for XMM
         functions = c_functions;
       }
     }
     else if (pixelsize == 2) {
+#if !defined(__aarch64__) && !defined(__arm__)
       if (use_avx2 && worst_case_width >= (32 / sizeof(uint16_t) + 1)) {
         // mode 6 and 8 bitdepth clamp specific
         switch (bits_per_pixel) {
@@ -893,7 +906,9 @@ RemoveGrain::RemoveGrain(PClip child, int mode, int modeU, int modeV, bool skip_
         default: env->ThrowError("Illegal bit-depth: %d!", bits_per_pixel);
         }
       }
-      else if (use_sse41 && worst_case_width >= (16/sizeof(uint16_t) + 1)) {
+      else
+#endif
+      if (use_sse41 && worst_case_width >= (16/sizeof(uint16_t) + 1)) {
         // mode 6 and 8 bitdepth clamp specific
         switch (bits_per_pixel) {
         case 10: functions = sse4_functions_16_10; break;
@@ -913,12 +928,15 @@ RemoveGrain::RemoveGrain(PClip child, int mode, int modeU, int modeV, bool skip_
         }
       }
     }
-    else {// if (pixelsize == 4) 
+    else {// if (pixelsize == 4)
+#if !defined(__aarch64__) && !defined(__arm__)
       if (use_avx2 && worst_case_width >= (32 / sizeof(float) + 1)) {
         functions = avx2_functions_32_luma;
         functions_chroma = avx2_functions_32_chroma;
       }
-      else if (use_sse41 && worst_case_width >= (16 / sizeof(float) + 1)) {
+      else
+#endif
+      if (use_sse41 && worst_case_width >= (16 / sizeof(float) + 1)) {
         functions = sse4_functions_32_luma;
         functions_chroma = sse4_functions_32_chroma;
       }
